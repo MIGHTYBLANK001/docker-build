@@ -4,16 +4,6 @@ run-name: Sync M365 wrapper with upstream
 on:
   workflow_dispatch:
 
-  push:
-    branches:
-      - main
-    paths:
-      - Dockerfile
-      - patch-citations.mjs
-      - patch-attachment-quota.mjs
-      - tests/**
-      - .github/workflows/build.yml
-
   schedule:
     - cron: "17 3 * * *"
 
@@ -26,8 +16,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout wrapper
+      - name: Checkout wrapper (Dockerfile, patches, tests)
         uses: actions/checkout@v6
+        with:
+          repository: andrekaufman/m365-copilot-proxy-wrapper
+          ref: main
 
       - name: Resolve latest upstream commit
         id: upstream
@@ -73,10 +66,10 @@ jobs:
         id: check
         shell: bash
         run: |
-          # Manual runs and wrapper-code changes should always build.
+          # Manual runs should always build.
           if [ "${{ github.event_name }}" != "schedule" ]; then
             echo "build=true" >> "$GITHUB_OUTPUT"
-            echo "Wrapper change/manual run -> build required"
+            echo "Manual run -> build required"
             exit 0
           fi
 
@@ -97,6 +90,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
+          file: ./Dockerfile
           platforms: linux/arm64
           push: true
           pull: true
